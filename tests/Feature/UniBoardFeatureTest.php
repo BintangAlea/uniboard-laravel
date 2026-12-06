@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Post;
 use App\Models\User;
 use App\Notifications\NewAnnouncementNotification;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\SendQueuedNotifications;
@@ -95,6 +96,52 @@ class UniBoardFeatureTest extends TestCase
         Storage::disk('public')->assertExists($post->thumbnail_path);
         Storage::disk('local')->assertExists($post->attachment_path);
         Queue::assertPushed(SendQueuedNotifications::class);
+    }
+
+    public function test_updating_published_post_with_thumbnail_does_not_return_server_error_or_resend_notifications(): void
+    {
+        Queue::fake();
+        $admin = User::factory()->admin()->create();
+        User::factory()->mahasiswa()->create();
+        $category = Category::factory()->create();
+        $post = Post::factory()->create([
+            'category_id' => $category->id,
+            'user_id' => $admin->id,
+            'is_published' => true,
+        ]);
+
+        $this->actingAs($admin)->put(route('admin.posts.update', $post->id), [
+            'title' => 'Pengumuman yang diperbarui',
+            'category_id' => $category->id,
+            'content' => 'Isi pengumuman yang telah diperbarui.',
+            'thumbnail' => UploadedFile::fake()->image('thumbnail.jpg'),
+            'is_published' => '1',
+        ])->assertRedirect(route('admin.posts.index'));
+
+        $this->assertDatabaseHas('posts', [
+            'id' => $post->id,
+            'title' => 'Pengumuman yang diperbarui',
+            'is_published' => true,
+        ]);
+        Storage::disk('public')->assertExists($post->fresh()->thumbnail_path);
+        Queue::assertNothingPushed();
+    }
+
+    public function test_database_seeder_creates_valid_private_sample_pdfs(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $attachmentPaths = Post::whereNotNull('attachment_path')->pluck('attachment_path');
+
+        $this->assertCount(2, $attachmentPaths);
+
+        foreach ($attachmentPaths as $attachmentPath) {
+            $pdfContent = Storage::disk('local')->get($attachmentPath);
+
+            $this->assertStringStartsWith('%PDF-', $pdfContent);
+            $this->assertStringContainsString('/Type /Catalog', $pdfContent);
+            $this->assertStringContainsString('startxref', $pdfContent);
+        }
     }
 
     public function test_private_attachment_download_and_soft_delete_restore_force_delete_lifecycle(): void

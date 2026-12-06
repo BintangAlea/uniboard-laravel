@@ -123,7 +123,6 @@ class AdminPostController extends Controller
     public function edit(int $id): View
     {
         $post = Post::findOrFail($id);
-        $wasPublished = $post->is_published;
         $categories = Category::orderBy('name')->get();
 
         return view('admin.posts.edit', compact('post', 'categories'));
@@ -135,6 +134,7 @@ class AdminPostController extends Controller
     public function update(Request $request, int $id): RedirectResponse
     {
         $post = Post::findOrFail($id);
+        $wasPublished = $post->is_published;
 
         $request->validate([
             'title' => ['required', 'string', 'max:200'],

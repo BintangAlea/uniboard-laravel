@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Category;
 use App\Models\Post;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
@@ -61,12 +62,14 @@ class DatabaseSeeder extends Seeder
             fn (array $item): Category => Category::create($item)
         );
 
-        // Siapkan contoh berkas PDF minimal di storage privat agar fitur unduh langsung dapat diuji
-        $samplePdfContent = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n";
+        // Buat PDF contoh yang valid di storage privat agar fitur unduh langsung dapat diuji.
+        $createSamplePdf = static fn (string $title): string => Pdf::loadHTML(
+            '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body><h1>'.e($title).'</h1><p>Dokumen contoh lampiran UniBoard.</p></body></html>'
+        )->setPaper('a4')->output();
         $samplePdf1 = 'announcements/attachments/'.Str::random(8).'.pdf';
         $samplePdf2 = 'announcements/attachments/'.Str::random(8).'.pdf';
-        Storage::disk('local')->put($samplePdf1, $samplePdfContent);
-        Storage::disk('local')->put($samplePdf2, $samplePdfContent);
+        Storage::disk('local')->put($samplePdf1, $createSamplePdf('Surat Edaran Pengisian KRS Semester Genap'));
+        Storage::disk('local')->put($samplePdf2, $createSamplePdf('Panduan Beasiswa Unggulan Akademik'));
 
         $presetAnnouncements = [
             [
