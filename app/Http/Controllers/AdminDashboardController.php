@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Post;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -20,6 +21,7 @@ class AdminDashboardController extends Controller
         $totalTrashedPosts = Post::onlyTrashed()->count();
         $totalCategories = Category::count();
         $totalPostsWithAttachments = Post::whereNotNull('attachment_path')->count();
+        $totalStudents = User::where('role', 'mahasiswa')->count();
         $pendingJobsCount = DB::table('jobs')->count();
 
         $latestPosts = Post::with(['Category', 'Author'])
@@ -34,6 +36,7 @@ class AdminDashboardController extends Controller
             'totalTrashedPosts',
             'totalCategories',
             'totalPostsWithAttachments',
+            'totalStudents',
             'pendingJobsCount',
             'latestPosts',
         ));

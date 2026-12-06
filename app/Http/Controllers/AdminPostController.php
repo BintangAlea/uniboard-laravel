@@ -110,7 +110,7 @@ class AdminPostController extends Controller
         }
 
         return redirect()->route('admin.posts.index')
-            ->with('success', 'Berita "' . $post->title . '" berhasil disimpan.' . $notifMessage);
+            ->with('pesan', 'Berita "' . $post->title . '" berhasil disimpan.' . $notifMessage);
     }
 
     /**
@@ -203,7 +203,7 @@ class AdminPostController extends Controller
         }
 
         return redirect()->route('admin.posts.index')
-            ->with('success', 'Berita "' . $post->title . '" berhasil diperbarui.' . $notifMessage);
+            ->with('pesan', 'Berita "' . $post->title . '" berhasil diperbarui.' . $notifMessage);
     }
 
     /**
@@ -216,7 +216,7 @@ class AdminPostController extends Controller
         $post->delete();
 
         return redirect()->route('admin.posts.index')
-            ->with('success', 'Berita "' . $title . '" dipindahkan ke Tong Sampah.');
+            ->with('pesan', 'Berita "' . $title . '" dipindahkan ke Tong Sampah.');
     }
 
     /**
@@ -241,7 +241,7 @@ class AdminPostController extends Controller
         $post->restore();
 
         return redirect()->route('admin.posts.trash')
-            ->with('success', 'Berita "' . $post->title . '" berhasil dipulihkan.');
+            ->with('pesan', 'Berita "' . $post->title . '" berhasil dipulihkan.');
     }
 
     /**
@@ -263,7 +263,7 @@ class AdminPostController extends Controller
         $post->forceDelete();
 
         return redirect()->route('admin.posts.trash')
-            ->with('success', 'Berita "' . $title . '" dan seluruh berkasnya dihapus permanen.');
+            ->with('pesan', 'Berita "' . $title . '" dan seluruh berkasnya dihapus permanen.');
     }
 
     /**
@@ -281,7 +281,7 @@ class AdminPostController extends Controller
         $sentCount = $this->dispatchAnnouncementNotification($post);
 
         return redirect()->back()
-            ->with('success', "Notifikasi untuk \"{$post->title}\" berhasil dimasukkan ke antrean untuk {$sentCount} mahasiswa.");
+            ->with('pesan', "Notifikasi untuk \"{$post->title}\" berhasil dimasukkan ke antrean untuk {$sentCount} mahasiswa.");
     }
 
     private function dispatchAnnouncementNotification(Post $post): int

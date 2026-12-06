@@ -48,7 +48,7 @@ class AdminCategoryController extends Controller
         ]);
 
         return redirect()->route('admin.categories.index')
-            ->with('success', 'Kategori "' . $request->name . '" berhasil ditambahkan.');
+            ->with('pesan', 'Kategori "' . $request->name . '" berhasil ditambahkan.');
     }
 
     /**
@@ -83,7 +83,7 @@ class AdminCategoryController extends Controller
         ]);
 
         return redirect()->route('admin.categories.index')
-            ->with('success', 'Kategori "' . $category->name . '" berhasil diperbarui.');
+            ->with('pesan', 'Kategori "' . $category->name . '" berhasil diperbarui.');
     }
 
     /**
@@ -96,7 +96,7 @@ class AdminCategoryController extends Controller
         $category->delete();
 
         return redirect()->route('admin.categories.index')
-            ->with('success', 'Kategori "' . $name . '" dipindahkan ke Tong Sampah.');
+            ->with('pesan', 'Kategori "' . $name . '" dipindahkan ke Tong Sampah.');
     }
 
     /**
@@ -108,7 +108,7 @@ class AdminCategoryController extends Controller
         $category->restore();
 
         return redirect()->route('admin.categories.index')
-            ->with('success', 'Kategori "' . $category->name . '" berhasil dipulihkan.');
+            ->with('pesan', 'Kategori "' . $category->name . '" berhasil dipulihkan.');
     }
 
     /**
@@ -127,7 +127,7 @@ class AdminCategoryController extends Controller
         $category->forceDelete();
 
         return redirect()->route('admin.categories.index')
-            ->with('success', 'Kategori "' . $name . '" dihapus permanen.');
+            ->with('pesan', 'Kategori "' . $name . '" dihapus permanen.');
     }
 
     private function generateUniqueSlug(string $name, ?int $ignoreId = null): string

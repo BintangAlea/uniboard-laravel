@@ -15,8 +15,8 @@
 @endif
 
 @if (session('pesan'))
-    <div class="alert alert-info alert-dismissible fade show shadow-sm border-0 d-flex align-items-center gap-2" role="alert">
-        <i class="bi bi-info-circle-fill fs-5"></i>
+    <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-check-circle-fill fs-5"></i>
         <div>{{ session('pesan') }}</div>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
     </div>

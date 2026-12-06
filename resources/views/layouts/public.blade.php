@@ -160,6 +160,50 @@
         .ub-footer a:hover {
             color: #ffffff;
         }
+
+        .ub-hero-accent {
+            color: #93C5FD;
+        }
+
+        .ub-search {
+            border-radius: 12px;
+            border: 0;
+            padding: 0.85rem 1.1rem;
+            box-shadow: 0 8px 24px rgba(2, 8, 23, 0.18);
+        }
+
+        .ub-empty {
+            border: 1px dashed #CBD5E1;
+            border-radius: 18px;
+            background: #ffffff;
+            min-height: 280px;
+        }
+
+        .ub-count {
+            background: #F1F5F9;
+            color: #64748B;
+            border-radius: 999px;
+            min-width: 1.5rem;
+            padding: 0.05rem 0.45rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .ub-cat-pill.active .ub-count {
+            background: rgba(255, 255, 255, 0.18);
+            color: #ffffff;
+        }
+
+        .ub-icon-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
     </style>
     @stack('styles')
 </head>
@@ -216,25 +260,14 @@
                     </li>
                 </ul>
 
-                <form action="{{ route('posts.public.index') }}" method="GET" class="d-flex me-lg-2 mb-2 mb-lg-0" role="search">
-                    <div class="input-group input-group-sm">
-                        <input type="text" name="q" value="{{ request('q') }}" class="form-control"
-                            placeholder="Cari pengumuman..." aria-label="Cari pengumuman">
-                        <button class="btn btn-outline-secondary" type="submit" title="Cari">
-                            <i class="bi bi-search"></i>
-                        </button>
-                    </div>
-                </form>
-
-                <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <form action="{{ route('preferences.font') }}" method="POST" class="d-inline">
+                <div class="d-flex align-items-center gap-2 flex-wrap ms-lg-auto">
+                    <form action="{{ route('preferences.save') }}" method="POST" class="d-inline">
                         @csrf
                         <input type="hidden" name="font_size" value="{{ $fontPreference === 'besar' ? 'normal' : 'besar' }}">
                         <button type="submit"
-                            class="btn btn-sm {{ $fontPreference === 'besar' ? 'btn-primary' : 'btn-outline-secondary' }}"
-                            title="Ubah ukuran huruf bacaan (Cookie)">
+                            class="btn btn-sm ub-icon-btn {{ $fontPreference === 'besar' ? 'btn-primary' : 'btn-outline-secondary' }}"
+                            title="{{ $fontPreference === 'besar' ? 'Huruf besar aktif. Klik untuk kembali ke ukuran normal.' : 'Perbesar ukuran huruf bacaan' }}">
                             <i class="bi bi-fonts"></i>
-                            <span class="d-none d-xl-inline">{{ $fontPreference === 'besar' ? 'Huruf Besar' : 'Huruf Normal' }}</span>
                         </button>
                     </form>
 
@@ -297,9 +330,6 @@
                             </ul>
                         </div>
                     @else
-                        <a href="{{ route('register') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-                            Daftar
-                        </a>
                         <a href="{{ route('login') }}" class="btn btn-sm ub-btn-navy rounded-pill px-3">
                             <i class="bi bi-box-arrow-in-right me-1"></i> Masuk
                         </a>
@@ -328,7 +358,8 @@
                         </div>
                     </div>
                     <p class="small text-light text-opacity-75 mb-0">
-                        Sumber informasi resmi untuk seluruh civitas akademika. Terverifikasi, tertata, dan dapat diakses kapan saja dengan perlindungan berkas pengumuman resmi.
+                        Sumber informasi resmi untuk seluruh civitas akademika.<br>
+                        Terverifikasi, tertata, dan dapat diakses kapan saja.
                     </p>
                 </div>
 
@@ -336,15 +367,15 @@
                     <div class="text-uppercase small fw-bold text-white mb-3" style="letter-spacing: 0.08em;">Akses Cepat</div>
                     <ul class="list-unstyled d-flex flex-column gap-2 small">
                         <li><a href="{{ route('home') }}">Beranda</a></li>
-                        <li><a href="{{ route('posts.public.index') }}">Semua Pengumuman</a></li>
-                        <li><a href="{{ route('login') }}">Portal Mahasiswa & Login</a></li>
+                        <li><a href="{{ route('posts.public.index') }}">Pengumuman</a></li>
+                        <li><a href="{{ route('login') }}">Portal mahasiswa</a></li>
                     </ul>
                 </div>
 
                 <div class="col-6 col-lg-4">
                     <div class="text-uppercase small fw-bold text-white mb-3" style="letter-spacing: 0.08em;">Pengelola Konten</div>
                     <p class="small text-light text-opacity-75 mb-2">
-                        Biro Akademik dapat mengelola publikasi berita, kategori, dan berkas pengumuman resmi melalui panel CMS.
+                        Biro Akademik dapat mengelola publikasi melalui panel CMS.
                     </p>
                     <a href="{{ route('admin.dashboard') }}" class="small fw-semibold text-info">
                         Buka dashboard <i class="bi bi-arrow-right ms-1"></i>
@@ -352,7 +383,7 @@
                 </div>
             </div>
             <div class="pt-3 text-center small text-light text-opacity-50">
-                &copy; {{ date('Y') }} UniBoard – Sistem Informasi &amp; Pengumuman Akademik Terpadu
+                &copy; {{ date('Y') }} UniBoard · Biro Akademik Universitas
             </div>
         </div>
     </footer>
