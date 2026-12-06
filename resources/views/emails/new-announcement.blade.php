@@ -39,7 +39,7 @@
 
                 @if ($post->attachment_path)
                     <p style="margin: 0 0 20px; font-size: 13px; color: #0f766e; background-color: #f0fdfa; padding: 10px 14px; border-radius: 6px;">
-                        <strong>Lampiran Resmi Tersedia:</strong> {{ $post->attachment_original_name }} (unduh melalui halaman pengumuman).
+                        <strong>Lampiran Resmi Tersedia:</strong> {{ $post->attachment_name }} (unduh melalui halaman pengumuman).
                     </p>
                 @endif
 

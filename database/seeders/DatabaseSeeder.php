@@ -63,8 +63,8 @@ class DatabaseSeeder extends Seeder
 
         // Siapkan contoh berkas PDF minimal di storage privat agar fitur unduh langsung dapat diuji
         $samplePdfContent = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n";
-        $samplePdf1 = 'attachments/' . Str::random(8) . '.pdf';
-        $samplePdf2 = 'attachments/' . Str::random(8) . '.pdf';
+        $samplePdf1 = 'announcements/attachments/'.Str::random(8).'.pdf';
+        $samplePdf2 = 'announcements/attachments/'.Str::random(8).'.pdf';
         Storage::disk('local')->put($samplePdf1, $samplePdfContent);
         Storage::disk('local')->put($samplePdf2, $samplePdfContent);
 
@@ -75,7 +75,7 @@ class DatabaseSeeder extends Seeder
                 'slug' => 'edaran-resmi-pengisian-krs-perwalian-semester-genap',
                 'content' => "Diberitahukan kepada seluruh mahasiswa aktif bahwa masa pengisian Kartu Rencana Studi (KRS) dan perwalian bersama dosen wali dilaksanakan mulai tanggal 10 hingga 21 Desember 2026.\n\nPastikan seluruh tagihan administrasi telah diselesaikan sebelum mengakses portal KRS. Konsultasikan pengambilan mata kuliah prasyarat dengan dosen wali masing-masing agar tidak terjadi bentrok jadwal.\n\nSurat Edaran resmi beserta panduan tata cara pengisian KRS dapat diunduh melalui lampiran berkas resmi di bawah pengumuman ini.",
                 'attachment_path' => $samplePdf1,
-                'attachment_original_name' => 'SE-BAAK-Pengisian-KRS-Genap-2026.pdf',
+                'attachment_name' => 'SE-BAAK-Pengisian-KRS-Genap-2026.pdf',
                 'is_published' => true,
                 'published_at' => now()->subHours(3),
             ],
@@ -85,7 +85,7 @@ class DatabaseSeeder extends Seeder
                 'slug' => 'pembukaan-beasiswa-unggulan-akademik-periode-2027',
                 'content' => "Universitas membuka pendaftaran Program Beasiswa Unggulan Akademik dan Bantuan UKT bagi mahasiswa aktif minimal semester 3 dengan IPK minimal 3.50.\n\nBerkas persyaratan meliputi transkrip nilai sementara, surat rekomendasi dosen wali, dan surat pernyataan tidak sedang menerima beasiswa lain. Pengajuan dilakukan secara daring paling lambat 30 Desember 2026.\n\nSilakan unduh formulir dan petunjuk teknis resmi pada bagian lampiran di halaman ini.",
                 'attachment_path' => $samplePdf2,
-                'attachment_original_name' => 'Panduan-Beasiswa-Unggulan-2027.pdf',
+                'attachment_name' => 'Panduan-Beasiswa-Unggulan-2027.pdf',
                 'is_published' => true,
                 'published_at' => now()->subDay(),
             ],
@@ -95,7 +95,7 @@ class DatabaseSeeder extends Seeder
                 'slug' => 'jadwal-resmi-uas-ganjil-2026-2027',
                 'content' => "Pelaksanaan Ujian Akhir Semester (UAS) Ganjil Tahun Akademik 2026/2027 akan berlangsung secara luring mulai tanggal 4 hingga 16 Januari 2027.\n\nMahasiswa wajib membawa Kartu Peserta Ujian yang telah dicetak dan ditandatangani, serta hadir di ruang ujian minimal 15 menit sebelum ujian dimulai.",
                 'attachment_path' => null,
-                'attachment_original_name' => null,
+                'attachment_name' => null,
                 'is_published' => true,
                 'published_at' => now()->subDays(2),
             ],
@@ -128,8 +128,8 @@ class DatabaseSeeder extends Seeder
             $trashedPost = Post::factory()->create([
                 'category_id' => $categories[$trashIndex % $categories->count()]->id,
                 'user_id' => $admin->id,
-                'title' => 'Arsip Pengumuman Lama Semester Lalu #' . $trashIndex,
-                'slug' => 'arsip-pengumuman-lama-' . $trashIndex,
+                'title' => 'Arsip Pengumuman Lama Semester Lalu #'.$trashIndex,
+                'slug' => 'arsip-pengumuman-lama-'.$trashIndex,
             ]);
             $trashedPost->delete();
         }

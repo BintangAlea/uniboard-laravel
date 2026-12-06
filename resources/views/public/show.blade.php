@@ -46,7 +46,7 @@
                     <div class="d-flex align-items-start gap-2 mb-3">
                         <i class="bi bi-file-earmark-lock fs-4 text-primary"></i>
                         <div>
-                            <div class="fw-semibold">{{ $post->attachment_original_name ?? 'Berkas resmi' }}</div>
+                            <div class="fw-semibold">{{ $post->attachment_name ?? 'Berkas resmi' }}</div>
                             <div class="small text-muted">Berkas disimpan di penyimpanan privat dan hanya dapat diunduh lewat tombol ini.</div>
                         </div>
                     </div>

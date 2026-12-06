@@ -195,6 +195,17 @@ Berikut adalah hasil analisis teknis gaya dan sintaks kode pada `class_material/
 - **Seeder (`database/seeders/DatabaseSeeder.php`)**:
   - Class `DatabaseSeeder` menggunakan `use WithoutModelEvents;`, memanggil Factory atau `Model::create(...)` di dalam `run(): void` untuk mengisi akun demo (`admin` & `mahasiswa`), kategori awal, dan contoh pengumuman awal.
 
+### 13. Export, Import Excel, dan PDF
+
+- Mengikuti contoh `ExportImportController`, `BooksExport`, `BooksSheetExport`, dan `BooksImport` di `class_material`, pengelolaan laporan menggunakan class export/import terpisah di `app/Exports/` dan `app/Imports/`.
+- Pengumuman dapat diekspor ke XLSX dan PDF; template XLSX hanya menerima `title`, `category_slug`, dan `content`.
+- Baris yang diimpor divalidasi terhadap kategori aktif dan disimpan sebagai draft agar Admin dapat meninjau sebelum publikasi.
+
+### 14. DataTable
+
+- Daftar pengumuman Admin menyediakan DataTable server-side dengan pencarian, pengurutan, dan pagination.
+- Endpoint JSON hanya berada di dalam middleware `CekRole:admin`; kolom respons di-escape sebelum dirender.
+
 ---
 
 ## BAGIAN B — RANCANGAN SISTEM & ALUR UNIBOARD
@@ -343,6 +354,12 @@ Seluruh route didefinisikan secara eksplisit di `routes/web.php` mengikuti gaya 
 | `POST` | `/admin/posts/{id}/restore` | `AdminPostController@restore` | `admin.posts.restore` | Pulihkan berita dari Trash (`restore()`). |
 | `DELETE` | `/admin/posts/{id}/force` | `AdminPostController@forceDelete` | `admin.posts.forceDelete` | Hapus permanen berita (`forceDelete()`) + hapus thumbnail & berkas resmi dari storage. |
 | `POST` | `/admin/posts/{id}/notify` | `AdminPostController@sendNotification` | `admin.posts.notify` | Kirim notifikasi pengumuman secara manual ke seluruh Mahasiswa via Queue. |
+| `GET` | `/admin/posts/export/excel` | `AdminExportImportController@exportExcel` | `admin.posts.export.excel` | Mengunduh daftar pengumuman sebagai XLSX. |
+| `GET` | `/admin/posts/export/pdf` | `AdminExportImportController@exportPdf` | `admin.posts.export.pdf` | Mengunduh daftar pengumuman sebagai PDF. |
+| `GET` | `/admin/posts/import/template` | `AdminExportImportController@downloadTemplate` | `admin.posts.import.template` | Mengunduh template XLSX untuk impor sebagai draft. |
+| `POST` | `/admin/posts/import` | `AdminExportImportController@import` | `admin.posts.import` | Memvalidasi dan mengimpor pengumuman dari XLSX. |
+| `GET` | `/admin/posts/datatable` | `AdminExportImportController@dataTable` | `admin.posts.datatable` | Memuat antarmuka DataTable Admin. |
+| `GET` | `/admin/posts/datatable/data` | `AdminPostDataTableController@__invoke` | `admin.posts.datatable.data` | Menyediakan data server-side untuk DataTable. |
 
 ---
 
@@ -443,7 +460,7 @@ Memisahkan dengan tegas layout & view antarmuka **Publik/Mahasiswa** dan **Dashb
 
 ```text
 resources/views/
-├── layout/
+├── layouts/
 │   ├── public.blade.php          # Master layout portal publik (navbar, search, badge notifikasi mahasiswa, preferensi, footer)
 │   └── admin.blade.php           # Master layout dashboard admin (sidebar menu, info admin, tombol logout POST, alert)
 │
@@ -451,8 +468,8 @@ resources/views/
 │   ├── login.blade.php           # Form login Admin & Mahasiswa
 │   └── register.blade.php        # Form registrasi akun Mahasiswa
 │
-├── mail/
-│   └── announcement.blade.php    # Template email pengumuman baru (opsional jika memakai Mailable/Markdown MailMessage)
+├── emails/
+│   └── new-announcement.blade.php # Template email pengumuman baru
 │
 ├── public/
 │   ├── home.blade.php            # Beranda portal: filter kategori, pencarian, kartu berita & pagination
@@ -467,7 +484,10 @@ resources/views/
 │   └── posts/
 │       ├── index.blade.php       # Daftar berita (filter published/draft/trashed + tombol trash/restore/force delete/notify)
 │       ├── create.blade.php      # Form buat berita + upload thumbnail (public) + berkas resmi (local)
-│       └── edit.blade.php        # Form edit berita + preview/ganti thumbnail & berkas resmi
+│       ├── edit.blade.php        # Form edit berita + preview/ganti thumbnail & berkas resmi
+│       ├── trash.blade.php       # Daftar berita yang di-soft-delete
+│       ├── datatable.blade.php   # DataTable pencarian/pagination server-side
+│       └── pdf.blade.php         # Template laporan PDF
 │
 └── partials/
     └── alerts.blade.php          # Reusable alert untuk $errors->all() dan session('pesan')

@@ -22,6 +22,8 @@
 - **Manajemen Berita & Pengumuman (`/admin/posts`)**: CRUD berita (`draft` / `published`), *Soft Delete* (Trash, Restore, dan Force Delete permanen yang sekaligus membersihkan berkas fisik di storage).
 - **Upload Media Publik & Berkas Privat**: Mengunggah *thumbnail* berita ke disk `public` (`storage/app/public`) dan berkas pengumuman resmi ke disk `local` (`storage/app/private`).
 - **Trigger Notifikasi Pengumuman ke Queue**: Mengirim notifikasi pengumuman baru ke seluruh akun Mahasiswa secara asynchronous melalui database queue (`jobs`).
+- **Import & Export**: Import pengumuman dari template Excel sebagai draft, serta export daftar pengumuman ke Excel dan PDF.
+- **DataTable Admin**: Tabel berita server-side dengan pencarian, pengurutan, dan pagination menggunakan Yajra Laravel DataTables.
 
 ---
 
@@ -29,18 +31,26 @@
 
 Aplikasi dibangun menggunakan **Laravel `^13.17`**, **PHP `^8.3`**, **Bootstrap `5.3.8`** (dan **Vite `^8.0.0`** + **Tailwind CSS `^4.0.0`**), dengan pemetaan implementasi teknis sebagai berikut:
 
-| Aspek Teknis | Implementasi pada UniBoard |
-| :--- | :--- |
-| **Routing & Controller** | Pengelompokan route eksplisit `Route::prefix(...)->name(...)->group(...)` di `routes/web.php` untuk Public (`PublicPostController`), Auth (`LoginController`), Mahasiswa (`NotificationController`), dan Admin (`AdminDashboardController`, `AdminCategoryController`, `AdminPostController`). |
-| **Blade Template** | Pewarisan template (`@extends('layout.public')` dan `@extends('layout.admin')`, `@section`, `@yield`), komponen alert reusable (`partials/alerts.blade.php`), `@csrf`, `@method('PUT'|'DELETE')`, `@error`, dan `old()`. |
-| **Request & Validation** | Validasi langsung di Controller menggunakan `$request->validate(...)` beserta pesan & atribut kustom (serta dukungan class rule di `app/Rules/` bila diperlukan). |
-| **Session & Cookie** | Flash message (`->with('pesan', ...)`), `Session::put()`/`Session::get()` untuk state preferensi, serta `->withCookie(cookie(...))` & `$request->cookie(...)` dengan serialisasi JSON untuk preferensi bacaan mahasiswa. |
-| **Eloquent Model & Relationship** | Model `User`, `Category`, dan `Post` dengan `#[Fillable([...])]`, `casts()`, accessor `role_text`, relasi `hasMany` (`Category->Posts`, `User->Posts`) & `belongsTo` (`Post->Category`, `Post->Author`), serta *eager loading* `with(['Category', 'Author'])`. |
-| **CRUD & Soft Delete** | Trait `SoftDeletes` pada `Category` dan `Post` (`deleted_at`), listing arsip dengan `withTrashed()`, pemulihan dengan `restore()`, dan penghapusan permanen dengan `forceDelete()` beserta pembersihan file storage. |
-| **Auth & Middleware** | Autentikasi manual `Auth::guard('web')->attempt(...)`, `login()`, `logout()`, helper global `sudahLogin()` & `getAuthUser()`, serta custom middleware `CekRole` (`CekRole:admin`, `CekRole:mahasiswa,admin`) yang didaftarkan di `bootstrap/app.php`. |
-| **Public & Private File Storage** | Disk `public` (`storage/app/public/posts/thumbnails`) diakses via `asset('storage/...')` untuk *thumbnail*; disk `local` (`storage/app/private/announcements/attachments`) diunduh melalui `Storage::disk('local')->download($path, $originalName)` untuk berkas resmi. |
-| **Mail, Notification & Queue** | Trait `Notifiable` pada `User`, class `NewAnnouncementNotification` (`implements ShouldQueue`, `via(['mail', 'database'])`) yang menyimpan notifikasi ke tabel `notifications` dan mengirim email secara asynchronous via tabel `jobs` (`QUEUE_CONNECTION=database`). |
-| **Migration, Factory & Seeder** | Skema terstruktur dengan `up()` & `down()` (`users`, `categories`, `posts`, `notifications`, `jobs`), data dummy dengan FakerPHP di `database/factories/`, dan inisialisasi akun demo & konten awal melalui `DatabaseSeeder`. |
+| No. | Komponen penilaian | Lokasi dan implementasi |
+| :---: | :--- | :--- |
+| 1 | Routing & Controller | `routes/web.php`; `app/Http/Controllers/` (Public, Auth, Admin, Export/Import, DataTable, Notification). Route memakai group `prefix()`/`name()` dan middleware. |
+| 2 | Blade Template | `resources/views/layouts/public.blade.php`, `resources/views/layouts/admin.blade.php`, serta `resources/views/public/`, `resources/views/admin/`, `resources/views/auth/`, `resources/views/partials/`. Layout mahasiswa dan admin terpisah; form memakai `@csrf`, `@method`, `@error`, dan `old()`. |
+| 3 | Request & Validation | `$request->validate()` di `LoginController`, `PublicPostController`, `AdminCategoryController`, `AdminPostController`, dan `AdminExportImportController`; kesalahan ditampilkan melalui `resources/views/partials/alerts.blade.php` dan validasi per-field. |
+| 4 | Session / Cookie | `app/Http/Controllers/PublicPostController.php`; flash message melalui redirect, preferensi kategori/ukuran huruf/jumlah per halaman disimpan pada Session dan Cookie JSON. |
+| 5 | Database (Model) | `app/Models/User.php`, `Category.php`, `Post.php`; mass assignment melalui `$fillable`, casts, dan accessor role. |
+| 6 | CRUD & Soft Delete | `app/Http/Controllers/AdminCategoryController.php`, `AdminPostController.php`; `app/Models/Category.php` dan `Post.php` memakai `SoftDeletes`, termasuk Trash, Restore, Force Delete, dan penghapusan berkas terkait. |
+| 7 | Database Relationship | Relasi `hasMany`/`belongsTo` di `app/Models/User.php`, `Category.php`, `Post.php`; eager loading pada controller publik dan admin. |
+| 8 | Authentication | `app/Http/Controllers/LoginController.php`, `app/Models/User.php`, `app/Helpers/BantuanAuthHelper.php`; login manual, registrasi mahasiswa, logout, regenerasi/invalidation session. |
+| 9 | Middleware & Authorization | `app/Http/Middleware/CekRole.php`, alias pada `bootstrap/app.php`, dan proteksi group Admin serta notifikasi di `routes/web.php`. Role yang tidak sesuai menerima HTTP 403. |
+| 10 | File Management (Upload/Public/Private/Download) | `config/filesystems.php`; upload di `AdminPostController.php`; thumbnail di `storage/app/public/posts/thumbnails`; lampiran privat di `storage/app/private/announcements/attachments`; download melalui `PublicPostController.php`. |
+| 11 | Mail / Notification / Queue | `app/Mail/NewAnnouncementMail.php`, `app/Notifications/NewAnnouncementNotification.php`, `resources/views/emails/new-announcement.blade.php`, tabel queue pada `database/migrations/0001_01_01_000002_create_jobs_table.php`. Notification memakai `ShouldQueue` dan channel mail/database. |
+| 12 | Migration, Factory & Seeder | `database/migrations/`, `database/factories/`, `database/seeders/DatabaseSeeder.php`; migrasi menyertakan perubahan nama lampiran agar skema mengikuti rancangan. |
+| 13 | Export / Import Excel & PDF | `app/Http/Controllers/AdminExportImportController.php`, `app/Exports/PostsExport.php`, `app/Imports/PostsImport.php`, `resources/views/admin/posts/pdf.blade.php`; impor XLSX dibuat sebagai draft agar admin dapat meninjau sebelum publikasi. |
+| 14 | DataTable | `app/Http/Controllers/AdminPostDataTableController.php`, `resources/views/admin/posts/datatable.blade.php`; Yajra DataTables memproses pencarian, pengurutan, dan pagination server-side. |
+
+### Ringkasan Queue dan Email
+
+Konfigurasi lokal menggunakan `QUEUE_CONNECTION=database` dan `MAIL_MAILER=log` secara default. Jalankan `php artisan queue:work` agar job diproses; untuk mengirim email sungguhan, isi konfigurasi SMTP pada `.env`. Sebelum demo, jalankan `php artisan storage:link` agar thumbnail publik dapat dimuat.
 
 ---
 
@@ -119,6 +129,7 @@ erDiagram
 
 ### Prasyarat
 - PHP `>= 8.3`
+- Ekstensi PHP `zip`, `gd`, `xml`, `xmlreader`, `simplexml`, `iconv`, dan `zlib` aktif (dibutuhkan oleh Excel/PDF).
 - Composer
 - Node.js & NPM
 - SQLite atau MySQL
@@ -152,10 +163,11 @@ erDiagram
    php artisan key:generate
    ```
 
-5. **Jalankan migrasi dan seeder database**
+5. **Jalankan migrasi dan seeder database** pada database lokal kosong/khusus demo
    ```bash
    php artisan migrate:fresh --seed
    ```
+   > `migrate:fresh` menghapus seluruh tabel dan data pada database yang dikonfigurasi. Jangan jalankan pada database bersama/produksi; untuk database yang sudah berisi data gunakan `php artisan migrate --seed`.
 
 6. **Buat symbolic link storage publik** *(wajib untuk menampilkan gambar thumbnail dari disk `public`)*
    ```bash

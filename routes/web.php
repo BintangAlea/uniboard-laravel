@@ -2,19 +2,21 @@
 
 use App\Http\Controllers\AdminCategoryController;
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AdminExportImportController;
 use App\Http\Controllers\AdminPostController;
+use App\Http\Controllers\AdminPostDataTableController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PublicPostController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicPostController::class, 'index'])->name('home');
-Route::get('/pengumuman', [PublicPostController::class, 'index'])->name('posts.public.index');
+Route::prefix('pengumuman')->name('posts.public.')->group(function () {
+    Route::get('/', [PublicPostController::class, 'index'])->name('index');
+    Route::get('/{slug}/download', [PublicPostController::class, 'downloadAttachment'])->name('download');
+    Route::get('/{slug}', [PublicPostController::class, 'show'])->name('show');
+});
 Route::get('/kategori/{slug}', [PublicPostController::class, 'byCategory'])->name('posts.public.category');
-Route::get('/pengumuman/{slug}/download', [PublicPostController::class, 'downloadAttachment'])->name('posts.public.download');
-Route::get('/pengumuman/{slug}', [PublicPostController::class, 'show'])->name('posts.public.show');
-Route::get('/berita/{slug}/download', [PublicPostController::class, 'downloadAttachment']);
-Route::get('/berita/{slug}', [PublicPostController::class, 'show']);
 Route::post('/preferensi', [PublicPostController::class, 'savePreference'])->name('preferences.save');
 
 Route::get('/login', [LoginController::class, 'showLogin'])->name('login');
@@ -31,7 +33,6 @@ Route::middleware(['CekRole:mahasiswa,admin'])->group(function () {
 
 Route::prefix('admin')->name('admin.')->middleware(['CekRole:admin'])->group(function () {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
-    Route::get('/dashboard', [AdminDashboardController::class, 'index']);
 
     Route::prefix('categories')->name('categories.')->group(function () {
         Route::get('/', [AdminCategoryController::class, 'index'])->name('index');
@@ -44,6 +45,12 @@ Route::prefix('admin')->name('admin.')->middleware(['CekRole:admin'])->group(fun
     });
 
     Route::prefix('posts')->name('posts.')->group(function () {
+        Route::get('/export/excel', [AdminExportImportController::class, 'exportExcel'])->name('export.excel');
+        Route::get('/export/pdf', [AdminExportImportController::class, 'exportPdf'])->name('export.pdf');
+        Route::get('/import/template', [AdminExportImportController::class, 'downloadTemplate'])->name('import.template');
+        Route::post('/import', [AdminExportImportController::class, 'import'])->name('import');
+        Route::get('/datatable', [AdminExportImportController::class, 'dataTable'])->name('datatable');
+        Route::get('/datatable/data', AdminPostDataTableController::class)->name('datatable.data');
         Route::get('/', [AdminPostController::class, 'index'])->name('index');
         Route::get('/trash', [AdminPostController::class, 'trash'])->name('trash');
         Route::get('/create', [AdminPostController::class, 'create'])->name('create');

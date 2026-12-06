@@ -28,7 +28,6 @@ class CekRole
             }
         }
 
-        return redirect()->route('home')
-            ->with('error', 'Anda tidak memiliki hak akses ke halaman tersebut.');
+        abort(403);
     }
 }

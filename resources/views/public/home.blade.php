@@ -102,6 +102,19 @@
         @endforeach
     </div>
 
+    <form action="{{ route('preferences.save') }}" method="POST" class="d-flex flex-wrap align-items-end gap-2 mb-4">
+        @csrf
+        <div>
+            <label for="per_page" class="form-label small mb-1">Jumlah berita per halaman</label>
+            <select id="per_page" name="per_page" class="form-select form-select-sm">
+                @foreach ([6, 9, 12] as $pageSize)
+                    <option value="{{ $pageSize }}" @selected($pref['per_page'] === $pageSize)>{{ $pageSize }}</option>
+                @endforeach
+            </select>
+        </div>
+        <button type="submit" class="btn btn-sm btn-outline-primary">Simpan preferensi</button>
+    </form>
+
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
         <div>
             <div class="text-uppercase fw-bold text-primary" style="font-size: 0.72rem; letter-spacing: 0.08em;">

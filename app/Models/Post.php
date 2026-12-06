@@ -23,7 +23,7 @@ class Post extends Model
         'content',
         'thumbnail_path',
         'attachment_path',
-        'attachment_original_name',
+        'attachment_name',
         'is_published',
         'published_at',
     ];

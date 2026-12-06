@@ -107,7 +107,7 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('admin.posts.index', 'admin.posts.create', 'admin.posts.edit') ? 'active' : '' }}"
+                    <a class="nav-link {{ request()->routeIs('admin.posts.index', 'admin.posts.create', 'admin.posts.edit', 'admin.posts.datatable') ? 'active' : '' }}"
                         href="{{ route('admin.posts.index') }}">
                         <span><i class="bi bi-newspaper me-2"></i>Kelola Berita</span>
                     </a>

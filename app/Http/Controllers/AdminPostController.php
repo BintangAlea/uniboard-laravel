@@ -74,43 +74,47 @@ class AdminPostController extends Controller
         $thumbnailPath = null;
         if ($request->hasFile('thumbnail')) {
             $thumbFile = $request->file('thumbnail');
-            $thumbName = Str::random(8) . '.' . $thumbFile->getClientOriginalExtension();
-            $thumbnailPath = $thumbFile->storeAs('thumbnails', $thumbName, 'public');
+            $thumbName = Str::random(8).'.'.$thumbFile->getClientOriginalExtension();
+            $thumbnailPath = $thumbFile->storeAs('posts/thumbnails', $thumbName, 'public');
         }
 
         $attachmentPath = null;
-        $attachmentOriginalName = null;
+        $attachmentName = null;
         if ($request->hasFile('attachment')) {
             $attFile = $request->file('attachment');
-            $attName = Str::random(8) . '.' . $attFile->getClientOriginalExtension();
-            $attachmentPath = $attFile->storeAs('attachments', $attName, 'local');
-            $attachmentOriginalName = $attFile->getClientOriginalName();
+            $attName = Str::random(8).'.'.$attFile->getClientOriginalExtension();
+            $attachmentPath = $attFile->storeAs('announcements/attachments', $attName, 'local');
+            $attachmentName = $attFile->getClientOriginalName();
         }
 
         $isPublished = $request->boolean('is_published');
         $author = getAuthUser();
 
+        if ($author === false) {
+            abort(403);
+        }
+
         $post = Post::create([
             'category_id' => $request->category_id,
-            'user_id' => $author !== false ? $author->id : 1,
+            'user_id' => $author->id,
             'title' => $request->title,
             'slug' => $this->generateUniqueSlug($request->title),
             'content' => $request->content,
             'thumbnail_path' => $thumbnailPath,
             'attachment_path' => $attachmentPath,
-            'attachment_original_name' => $attachmentOriginalName,
+            'attachment_name' => $attachmentName,
             'is_published' => $isPublished,
             'published_at' => $isPublished ? now() : null,
         ]);
 
         $notifMessage = '';
-        if ($isPublished && $request->boolean('send_notification')) {
+        if ($isPublished) {
             $sentCount = $this->dispatchAnnouncementNotification($post);
             $notifMessage = " Notifikasi antrean dikirim ke {$sentCount} akun mahasiswa.";
         }
 
         return redirect()->route('admin.posts.index')
-            ->with('pesan', 'Berita "' . $post->title . '" berhasil disimpan.' . $notifMessage);
+            ->with('pesan', 'Berita "'.$post->title.'" berhasil disimpan.'.$notifMessage);
     }
 
     /**
@@ -119,6 +123,7 @@ class AdminPostController extends Controller
     public function edit(int $id): View
     {
         $post = Post::findOrFail($id);
+        $wasPublished = $post->is_published;
         $categories = Category::orderBy('name')->get();
 
         return view('admin.posts.edit', compact('post', 'categories'));
@@ -147,35 +152,29 @@ class AdminPostController extends Controller
             'attachment.max' => 'Ukuran berkas lampiran maksimal 5 MB.',
         ]);
 
-        $thumbnailPath = $post->thumbnail_path;
-        if ($request->boolean('remove_thumbnail') && $thumbnailPath !== null) {
-            Storage::disk('public')->delete($thumbnailPath);
+        $previousThumbnailPath = $post->thumbnail_path;
+        $thumbnailPath = $previousThumbnailPath;
+        if ($request->boolean('remove_thumbnail')) {
             $thumbnailPath = null;
         }
         if ($request->hasFile('thumbnail')) {
-            if ($thumbnailPath !== null) {
-                Storage::disk('public')->delete($thumbnailPath);
-            }
             $thumbFile = $request->file('thumbnail');
-            $thumbName = Str::random(8) . '.' . $thumbFile->getClientOriginalExtension();
-            $thumbnailPath = $thumbFile->storeAs('thumbnails', $thumbName, 'public');
+            $thumbName = Str::random(8).'.'.$thumbFile->getClientOriginalExtension();
+            $thumbnailPath = $thumbFile->storeAs('posts/thumbnails', $thumbName, 'public');
         }
 
-        $attachmentPath = $post->attachment_path;
-        $attachmentOriginalName = $post->attachment_original_name;
-        if ($request->boolean('remove_attachment') && $attachmentPath !== null) {
-            Storage::disk('local')->delete($attachmentPath);
+        $previousAttachmentPath = $post->attachment_path;
+        $attachmentPath = $previousAttachmentPath;
+        $attachmentName = $post->attachment_name;
+        if ($request->boolean('remove_attachment')) {
             $attachmentPath = null;
-            $attachmentOriginalName = null;
+            $attachmentName = null;
         }
         if ($request->hasFile('attachment')) {
-            if ($attachmentPath !== null) {
-                Storage::disk('local')->delete($attachmentPath);
-            }
             $attFile = $request->file('attachment');
-            $attName = Str::random(8) . '.' . $attFile->getClientOriginalExtension();
-            $attachmentPath = $attFile->storeAs('attachments', $attName, 'local');
-            $attachmentOriginalName = $attFile->getClientOriginalName();
+            $attName = Str::random(8).'.'.$attFile->getClientOriginalExtension();
+            $attachmentPath = $attFile->storeAs('announcements/attachments', $attName, 'local');
+            $attachmentName = $attFile->getClientOriginalName();
         }
 
         $isPublished = $request->boolean('is_published');
@@ -191,19 +190,27 @@ class AdminPostController extends Controller
             'content' => $request->content,
             'thumbnail_path' => $thumbnailPath,
             'attachment_path' => $attachmentPath,
-            'attachment_original_name' => $attachmentOriginalName,
+            'attachment_name' => $attachmentName,
             'is_published' => $isPublished,
             'published_at' => $publishedAt,
         ]);
 
+        if ($previousThumbnailPath !== null && $previousThumbnailPath !== $thumbnailPath) {
+            Storage::disk('public')->delete($previousThumbnailPath);
+        }
+
+        if ($previousAttachmentPath !== null && $previousAttachmentPath !== $attachmentPath) {
+            Storage::disk('local')->delete($previousAttachmentPath);
+        }
+
         $notifMessage = '';
-        if ($isPublished && $request->boolean('send_notification')) {
+        if ($isPublished && (! $wasPublished || $request->boolean('send_notification'))) {
             $sentCount = $this->dispatchAnnouncementNotification($post);
             $notifMessage = " Notifikasi antrean dikirim ke {$sentCount} akun mahasiswa.";
         }
 
         return redirect()->route('admin.posts.index')
-            ->with('pesan', 'Berita "' . $post->title . '" berhasil diperbarui.' . $notifMessage);
+            ->with('pesan', 'Berita "'.$post->title.'" berhasil diperbarui.'.$notifMessage);
     }
 
     /**
@@ -216,7 +223,7 @@ class AdminPostController extends Controller
         $post->delete();
 
         return redirect()->route('admin.posts.index')
-            ->with('pesan', 'Berita "' . $title . '" dipindahkan ke Tong Sampah.');
+            ->with('pesan', 'Berita "'.$title.'" dipindahkan ke Tong Sampah.');
     }
 
     /**
@@ -241,7 +248,7 @@ class AdminPostController extends Controller
         $post->restore();
 
         return redirect()->route('admin.posts.trash')
-            ->with('pesan', 'Berita "' . $post->title . '" berhasil dipulihkan.');
+            ->with('pesan', 'Berita "'.$post->title.'" berhasil dipulihkan.');
     }
 
     /**
@@ -263,7 +270,7 @@ class AdminPostController extends Controller
         $post->forceDelete();
 
         return redirect()->route('admin.posts.trash')
-            ->with('pesan', 'Berita "' . $title . '" dan seluruh berkasnya dihapus permanen.');
+            ->with('pesan', 'Berita "'.$title.'" dan seluruh berkasnya dihapus permanen.');
     }
 
     /**
@@ -308,7 +315,7 @@ class AdminPostController extends Controller
                 ->when($ignoreId !== null, fn ($q) => $q->where('id', '!=', $ignoreId))
                 ->exists()
         ) {
-            $slug = $baseSlug . '-' . $counter;
+            $slug = $baseSlug.'-'.$counter;
             $counter++;
         }
 

@@ -57,7 +57,7 @@ class PublicPostController extends Controller
             })
             ->orderByDesc('published_at')
             ->orderByDesc('id')
-            ->paginate(9)
+            ->paginate($pref['per_page'])
             ->withQueryString();
 
         $totalPublished = Post::where('is_published', true)->count();
@@ -130,7 +130,7 @@ class PublicPostController extends Controller
             abort(404);
         }
 
-        $namaBerkas = $post->attachment_original_name ?? basename($post->attachment_path);
+        $namaBerkas = $post->attachment_name ?? basename($post->attachment_path);
 
         return Storage::disk('local')->download($post->attachment_path, $namaBerkas);
     }
@@ -143,6 +143,7 @@ class PublicPostController extends Controller
         $request->validate([
             'font_size' => 'nullable|in:normal,besar',
             'category' => 'nullable|string|max:120',
+            'per_page' => 'nullable|in:6,9,12',
         ], [
             'font_size.in' => 'Isian :attribute hanya boleh normal atau besar.',
         ], [
@@ -156,8 +157,16 @@ class PublicPostController extends Controller
             $pref['font_size'] = $request->font_size;
         }
 
+        if ($request->filled('per_page')) {
+            $pref['per_page'] = (int) $request->per_page;
+        }
+
         if (! in_array($pref['font_size'] ?? 'normal', ['normal', 'besar'], true)) {
             $pref['font_size'] = 'normal';
+        }
+
+        if (! in_array($pref['per_page'] ?? 9, [6, 9, 12], true)) {
+            $pref['per_page'] = 9;
         }
 
         if ($request->has('category')) {
@@ -171,13 +180,14 @@ class PublicPostController extends Controller
             ->withCookie(cookie('uniboard_pref', json_encode($pref), 60 * 24 * 30))
             ->withCookie(cookie('uniboard_font_size', $pref['font_size'], 60 * 24 * 30))
             ->withCookie(cookie('uniboard_kategori', (string) ($pref['category'] ?? ''), 60 * 24 * 30))
+            ->withCookie(cookie('uniboard_per_page', (string) $pref['per_page'], 60 * 24 * 30))
             ->with('pesan', 'Preferensi bacaan berhasil disimpan.');
     }
 
     /**
      * Membaca preferensi dari cookie JSON (dan session sebagai cadangan), mengikuti pola materi kelas.
      *
-     * @return array{font_size: string, category: string}
+     * @return array{font_size: string, category: string, per_page: int}
      */
     private function bacaPreferensi(Request $request): array
     {
@@ -199,10 +209,14 @@ class PublicPostController extends Controller
         $pref = array_merge([
             'font_size' => (string) $request->cookie('uniboard_font_size', 'normal'),
             'category' => (string) $request->cookie('uniboard_kategori', ''),
+            'per_page' => (int) $request->cookie('uniboard_per_page', 9),
         ], $dariSession, $dariCookie);
 
         $pref['font_size'] = ($pref['font_size'] ?? 'normal') === 'besar' ? 'besar' : 'normal';
         $pref['category'] = (string) ($pref['category'] ?? '');
+        $pref['per_page'] = in_array((int) ($pref['per_page'] ?? 9), [6, 9, 12], true)
+            ? (int) $pref['per_page']
+            : 9;
 
         return $pref;
     }
@@ -210,7 +224,7 @@ class PublicPostController extends Controller
     /**
      * Menentukan slug kategori aktif dan menyimpannya ke cookie bila pengguna baru memfilter.
      *
-     * @param  array{font_size: string, category: string}  $pref
+     * @param  array{font_size: string, category: string, per_page: int}  $pref
      */
     private function simpanKategoriTerakhir(Request $request, array $pref): string
     {
